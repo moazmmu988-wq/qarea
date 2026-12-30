@@ -76,25 +76,28 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set -e
-            run_test() {
-              adb shell am instrument -w -e class "com.moaz.qarea.ReaderFlowTest#$1" com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > "$1.txt" 2>&1 || true
-              cat "$1.txt"
-              grep -q "OK (" "$1.txt"
-            }
             adb install -r apks/qarea-debug.apk
             adb install -r apks/qarea-androidTest.apk
-            run_test step1_readAndScreenshot
+            adb shell am instrument -w -e class com.moaz.qarea.ReaderFlowTest#step1_readAndScreenshot com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > step1.txt 2>&1 || true
+            cat step1.txt
+            grep -q "OK (" step1.txt
             adb shell am force-stop com.moaz.qarea
-            run_test step2_resume
+            adb shell am instrument -w -e class com.moaz.qarea.ReaderFlowTest#step2_resume com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > step2.txt 2>&1 || true
+            cat step2.txt
+            grep -q "OK (" step2.txt
             adb shell am force-stop com.moaz.qarea
-            run_test step3_secondBook
+            adb shell am instrument -w -e class com.moaz.qarea.ReaderFlowTest#step3_secondBook com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > step3.txt 2>&1 || true
+            cat step3.txt
+            grep -q "OK (" step3.txt
             mkdir -p shots
             adb logcat -d -v time > shots/logcat.txt
-            for f in $(adb shell run-as com.moaz.qarea ls files | tr -d '\r'); do
-              case "$f" in
-                *.png) adb exec-out run-as com.moaz.qarea cat "files/$f" > "shots/$f" ;;
-              esac
-            done
+            adb exec-out run-as com.moaz.qarea cat files/01_catalogue.png > shots/01_catalogue.png || true
+            adb exec-out run-as com.moaz.qarea cat files/02_reader_page1.png > shots/02_reader_page1.png || true
+            adb exec-out run-as com.moaz.qarea cat files/03_reader_page4.png > shots/03_reader_page4.png || true
+            adb exec-out run-as com.moaz.qarea cat files/04_reader_after_back.png > shots/04_reader_after_back.png || true
+            adb exec-out run-as com.moaz.qarea cat files/05_catalogue_progress.png > shots/05_catalogue_progress.png || true
+            adb exec-out run-as com.moaz.qarea cat files/06_resume_after_restart.png > shots/06_resume_after_restart.png || true
+            adb exec-out run-as com.moaz.qarea cat files/07_second_book.png > shots/07_second_book.png || true
             ls -la shots
       - uses: actions/upload-artifact@v4
         with:
