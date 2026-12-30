@@ -70,6 +70,18 @@ class BookStore(private val ctx: Context) {
 
     fun count(id: String): Int = prefs.getInt("count_$id", 0)
 
+    fun touch(id: String) {
+        prefs.edit().putLong("opened_$id", System.currentTimeMillis()).apply()
+    }
+
+    fun lastRead(id: String): Long = prefs.getLong("opened_$id", 0L)
+
+    fun introSeen(): Boolean = prefs.getBoolean("intro_seen", false)
+
+    fun markIntroSeen() {
+        prefs.edit().putBoolean("intro_seen", true).apply()
+    }
+
     fun marks(id: String): Set<Int> =
         (prefs.getStringSet("marks_$id", emptySet()) ?: emptySet()).mapNotNull { it.toIntOrNull() }.toSet()
 

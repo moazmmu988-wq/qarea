@@ -26,7 +26,12 @@ class ReaderFlowTest {
 
     private fun launch() {
         dev.executeShellCommand("am start -W -n com.moaz.qarea/.MainActivity")
-        Thread.sleep(2000)
+        Thread.sleep(2500)
+        val intro = dev.wait(Until.findObject(By.desc("intro-done")), 5000)
+        if (intro != null) {
+            intro.click()
+            Thread.sleep(1500)
+        }
     }
 
     private fun readerPage(): Int {

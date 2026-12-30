@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -98,9 +99,11 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
     var showMarks by remember { mutableStateOf(false) }
     var marks by remember { mutableStateOf(store.marks(book.id)) }
     var dir by remember { mutableIntStateOf(1) }
-    var started by remember { mutableStateOf(false) }
-    val slide = remember { Animatable(0f) }
+    var turnValue by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    var firstPage by remember { mutableStateOf(true) }
+    var finishTicked by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     val cfg = LocalConfiguration.current
     val density = LocalDensity.current
@@ -125,6 +128,7 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
             }
         }
         store.setPage(book.id, index)
+        store.touch(book.id)
         val nextIdx = index + 1
         if (nextIdx < count && cache.get(nextIdx) == null) {
             withContext(Dispatchers.Default) { runCatching { cache.put(nextIdx, pages.render(nextIdx, widthPx)) } }
@@ -136,12 +140,15 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
     }
 
     LaunchedEffect(index) {
-        if (!started) {
-            started = true
+        if (firstPage) {
+            firstPage = false
             return@LaunchedEffect
         }
-        slide.snapTo(if (dir > 0) 1f else -1f)
-        slide.animateTo(0f, tween(durationMillis = 300, easing = FastOutSlowInEasing))
+        turnValue = 0f
+        val anim = Animatable(0f)
+        anim.animateTo(1f, tween(durationMillis = Motion.HEAVY_MS, easing = Motion.Ease)) {
+            turnValue = value
+        }
     }
 
     BackHandler(enabled = true) { onClose() }
@@ -154,10 +161,16 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
     }
 
     fun go(delta: Int) {
-        val target = (index + delta).coerceIn(0, (count - 1).coerceAtLeast(0))
-        if (target != index) {
-            dir = delta
-            index = target
+        if (count <= 0) return
+        val target = (index + delta).coerceIn(0, count - 1)
+        if (target == index) return
+        dir = delta
+        index = target
+        store.setPage(book.id, target)
+        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+        if (target == count - 1 && delta > 0 && !finishTicked) {
+            finishTicked = true
+            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
         }
     }
 
@@ -175,13 +188,29 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
                     detectHorizontalDragGestures(
                         onDragStart = { acc = 0f },
                         onDragEnd = {
-                            if (acc > 90f) go(1) else if (acc < -90f) go(-1)
+                            val width = size.width.toFloat().coerceAtLeast(1f)
+                            if (acc > width * 0.18f) {
+                                go(1)
+                            } else if (acc < -width * 0.18f) {
+                                go(-1)
+                            } else {
+                                val from = turnValue
+                                scope.launch {
+                                    val a = Animatable(from)
+                                    a.animateTo(1f, tween(Motion.LIGHT_MS, easing = Motion.Ease)) {
+                                        turnValue = value
+                                    }
+                                }
+                            }
                             acc = 0f
                         },
                         onDragCancel = { acc = 0f }
                     ) { change, drag ->
                         change.consume()
                         acc += drag
+                        val width = size.width.toFloat().coerceAtLeast(1f)
+                        val follow = 1f - (kotlin.math.abs(acc) / (width * 0.75f))
+                        turnValue = follow.coerceIn(0.2f, 1f)
                     }
                 }
                 .pointerInput(count) {
@@ -195,25 +224,14 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
                     }
                 }
         ) {
-            val bmp = bitmap
-            if (bmp != null) {
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 10.dp, vertical = 14.dp)
-                        .graphicsLayer { translationX = slide.value * widthPx }
-                )
-            } else {
-                Text(
-                    text = if (count == 0) "الملف مش مقروء" else "بيجهّز الصفحة…",
-                    color = Muted,
-                    fontFamily = Tajawal,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
+            PageTurnView(
+                bitmap = bitmap,
+                progress = turnValue,
+                direction = dir,
+                widthPx = widthPx,
+                placeholder = if (count == 0) "الملف مش مقروء" else "بيجهّز الصفحة…",
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp)
+            )
         }
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
