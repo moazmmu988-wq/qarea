@@ -110,7 +110,6 @@ fun Root() {
     when {
         !splashDone -> SplashScreen(
             loaded = loaded,
-            progress = loadProgress,
             onFinished = { splashDone = true }
         )
         !introDone -> IntroScreen(onDone = {

@@ -6,15 +6,20 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,7 +55,7 @@ private val Tajawal = FontFamily(Font(R.font.tajawal_regular))
 
 /**
  * The launch motion, reimplemented natively from the CSS reference
- * (moazmmu988-wq/intro). One master clock, everything else is a keyframe curve
+ * (moazmmu988-wq/intro). One master clock; every element is a keyframe track
  * off it, exactly like the reference timeline.
  */
 internal object Launch {
@@ -68,7 +73,7 @@ internal object Launch {
 /** One stop on a CSS-style keyframe track: value [v] reached at [at] (0..1). */
 internal class K(val at: Float, val v: Float, val ease: Easing = LinearEasing)
 
-/** Sample a keyframe track the way CSS does: the easing on a stop drives the segment after it. */
+/** Sample a keyframe track the way CSS does: a stop's easing drives the segment after it. */
 internal fun sample(t: Float, vararg keys: K): Float {
     if (t <= keys[0].at) return keys[0].v
     for (i in 0 until keys.size - 1) {
@@ -90,17 +95,21 @@ internal fun reducedMotion(ctx: Context): Boolean = try {
     false
 }
 
+/** The book group's opacity: full while it opens, then down to a 14% silhouette. */
+private fun bookAlpha(t: Float) =
+    sample(t, K(0f, 1f), K(0.66f, 1f, Launch.settle), K(0.97f, 0.14f), K(1f, 0.14f))
+
 /**
  * Launch screen. Owns its own motion and holds until the app reports [loaded].
  *
- * - It never disappears on a timer: the motion plays out (4.4s) and then the
- *   frame holds until [loaded] is true. No spinner, ever.
- * - If loading is slow it keeps holding, with the gold rail still sliding.
+ * - It never disappears on a timer: the motion plays out (4.4s) and the last
+ *   frame then holds until [loaded] is true. No spinner, ever.
+ * - Slow loading just means it holds longer, with the gold rail still sliding.
  * - Reduced motion (animator scale 0) jumps straight to the end state.
- * - Only transform and opacity are animated; the glow is a radial gradient.
+ * - Only transform and opacity animate; the glow is a radial gradient.
  *
  * [frozenAtMs] is a debug-only hook for the instrumented tests: it pins the
- * timeline to one instant so frames can be photographed. Release passes null.
+ * timeline to one instant so each frame can be photographed. Release passes null.
  */
 @Composable
 fun SplashScreen(
@@ -141,11 +150,116 @@ fun SplashScreen(
         val bookH = vmin * 0.54f
         val bookTop = maxHeight * 0.38f - bookH / 2f
 
-        // The hairline that grows, then thickens into the spine.
+        Glow(clock, maxWidth, maxHeight)
+
+        Book(clock = clock, bookH = bookH, coverW = vmin * 0.38f, top = bookTop)
+    }
+}
+
+/** The warm light that spills out of the opening: a radial gradient, scaled and faded. */
+@Composable
+private fun BoxScope.Glow(clock: Animatable<Float>, w: Dp, h: Dp) {
+    val d = maxOf(w.value, h.value).dp * 0.96f
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .absoluteOffset(x = 0.dp, y = h * 0.38f - d / 2f)
+            .width(d)
+            .height(d)
+            .graphicsLayer {
+                val t = clock.value
+                val s = sample(
+                    t,
+                    K(0f, 0.32f), K(0.30f, 0.32f, Launch.glowIn),
+                    K(0.68f, 1f, Launch.settle), K(0.92f, 1.18f, Launch.settle), K(1f, 1.22f)
+                )
+                scaleX = s
+                scaleY = s
+                alpha = sample(
+                    t,
+                    K(0f, 0f), K(0.30f, 0f, Launch.glowIn),
+                    K(0.68f, 0.70f, Launch.settle), K(0.92f, 0.12f, Launch.settle), K(1f, 0.07f)
+                )
+            }
+            .background(
+                Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.00f to Color(0x6BFAEED0),
+                        0.11f to Color(0x3DE8B65A),
+                        0.24f to Color(0x1BC9A227),
+                        0.40f to Color(0x0AC9A227),
+                        0.62f to Color(0x00C9A227),
+                        1.00f to Color(0x00C9A227)
+                    )
+                )
+            )
+    )
+}
+
+/** One panel of the book. [openDeg] is the reference's --open angle for that layer. */
+private class Panel(
+    val openDeg: Float,
+    val insetTop: Dp,
+    val shrinkH: Dp,
+    val shrinkW: Dp,
+    val delayMs: Int
+)
+
+private val LeftPanels = listOf(
+    Panel(-20f, 0.dp, 0.dp, 0.dp, 0),
+    Panel(-15f, 3.dp, 6.dp, 5.dp, 80),
+    Panel(-10f, 5.dp, 10.dp, 7.dp, 150),
+    Panel(-5f, 7.dp, 14.dp, 9.dp, 220)
+)
+
+/** The gutter shading: dark at the spine, a bright sliver just inside it, gold fading out. */
+private fun gutterBrush(left: Boolean): Brush {
+    val fromSpine = arrayOf(
+        0.00f to Color(0x8C000000),
+        0.07f to Color(0x57FFEEC4),
+        0.16f to Color(0x29E8B65A),
+        0.34f to Color(0x0DC9A227),
+        0.66f to Color(0x00000000),
+        1.00f to Color(0x00000000)
+    )
+    val stops = if (left) {
+        fromSpine.map { (d, c) -> (1f - d) to c }.sortedBy { it.first }.toTypedArray()
+    } else {
+        fromSpine
+    }
+    return Brush.horizontalGradient(colorStops = stops)
+}
+
+/**
+ * The book: cover then three page layers on each side, hinged on the spine and
+ * fanned open in perspective, inside a group tilted back 26 degrees.
+ */
+@Composable
+private fun BoxScope.Book(clock: Animatable<Float>, bookH: Dp, coverW: Dp, top: Dp) {
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .absoluteOffset(x = 0.dp, y = top)
+            .width(coverW * 2f + 24.dp)
+            .height(bookH)
+            .graphicsLayer {
+                val t = clock.value
+                rotationX = 26f
+                cameraDistance = 760f * density
+                transformOrigin = TransformOrigin(0.5f, 0.5f)
+                alpha = bookAlpha(t)
+            }
+    ) {
+        LeftPanels.forEach { p ->
+            PanelBox(clock, p, bookH, coverW, left = true)
+            PanelBox(clock, p, bookH, coverW, left = false)
+        }
+        // The hairline that grows, then thickens into the spine. Inside the group,
+        // so it fades with the book exactly as the reference nests it.
         Box(
             Modifier
                 .align(Alignment.TopCenter)
-                .absoluteOffset(x = 0.dp, y = bookTop + bookH / 2f - (bookH * 1.03f) / 2f)
+                .absoluteOffset(x = 0.dp, y = bookH / 2f - (bookH * 1.03f) / 2f)
                 .width(2.dp)
                 .height(bookH * 1.03f)
                 .graphicsLayer {
@@ -157,15 +271,96 @@ fun SplashScreen(
                 }
                 .background(
                     Brush.horizontalGradient(
-                        listOf(
-                            Color(0x4DC9A227),
-                            GoldSoft,
-                            Color(0xFFFFF7DD),
-                            Gold,
-                            Color(0x4DC9A227)
-                        )
+                        listOf(Color(0x4DC9A227), GoldSoft, Color(0xFFFFF7DD), Gold, Color(0x4DC9A227))
                     )
                 )
         )
+    }
+}
+
+@Composable
+private fun BoxScope.PanelBox(
+    clock: Animatable<Float>,
+    p: Panel,
+    bookH: Dp,
+    coverW: Dp,
+    left: Boolean
+) {
+    val w = coverW - p.shrinkW
+    val h = bookH - p.shrinkH
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .absoluteOffset(x = if (left) -(w / 2f) else (w / 2f), y = p.insetTop + h / 2f - bookH / 2f)
+            .width(w)
+            .height(h)
+            .graphicsLayer {
+                val tt = ((clock.value * Launch.MS - p.delayMs) / Launch.MS).coerceIn(0f, 1f)
+                val a = sample(tt, K(0f, 90f), K(0.31f, 90f, Launch.open), K(0.78f, p.openDeg), K(1f, p.openDeg))
+                rotationY = if (left) a else -a
+                cameraDistance = 760f * density
+                transformOrigin = TransformOrigin(if (left) 1f else 0f, 0.5f)
+            }
+            .background(Brush.verticalGradient(listOf(Color(0xFF241C11), Color(0xFF0E0C09))))
+            .background(gutterBrush(left))
+            .border(1.dp, Color(0x1AC9A227))
+    )
+}
+/** Shown once, on first run only. */
+@Composable
+fun IntroScreen(onDone: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(InkDeep, Ink))),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 30.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "قبل ما تبدأ",
+                color = Cream,
+                fontFamily = AmiriBold,
+                fontSize = Type.display
+            )
+            Box(
+                Modifier
+                    .padding(vertical = Space.m)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(GoldHair)
+            )
+            Text(
+                text = "كل كتاب في طلل مجاني وقانوني ١٠٠٪.\n\n" +
+                    "المصدر مؤسسة هنداوي (hindawi.org): كتب في الملكية العامة، أو منشورة بإذن أصحابها، ومتاحة للتحميل مجانًا.\n\n" +
+                    "مفيش اشتراك، ومفيش إعلانات، ومفيش كتاب مرفوع من غير حق.",
+                color = Muted,
+                fontFamily = Tajawal,
+                fontSize = Type.body,
+                lineHeight = Type.bodyLine,
+                textAlign = TextAlign.Center
+            )
+            Box(
+                Modifier
+                    .padding(top = Space.l)
+                    .fillMaxWidth(0.58f)
+                    .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                    .clickable { onDone() }
+                    .padding(vertical = Space.m)
+                    .semantics { contentDescription = "intro-done" },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "أبدأ القراءة",
+                    color = GoldSoft,
+                    fontFamily = Tajawal,
+                    fontSize = Type.subtitle
+                )
+            }
+        }
     }
 }
