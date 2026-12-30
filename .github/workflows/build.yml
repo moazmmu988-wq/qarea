@@ -122,6 +122,7 @@ jobs:
             ls -la shots
             test ! -f FAILED
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: shots
           path: shots/
