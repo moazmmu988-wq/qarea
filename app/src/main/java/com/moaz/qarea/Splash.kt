@@ -55,6 +55,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -308,13 +310,13 @@ private fun BoxScope.Book(clock: Animatable<Float, AnimationVector1D>, bookH: Dp
             Box(
                 Modifier
                     .align(Alignment.Center)
-                    .requiredWidth(24.dp)
+                    .requiredWidth(18.dp)
                     .fillMaxHeight()
                     .background(
                         Brush.horizontalGradient(
                             listOf(
-                                Color(0x00C9A227), Color(0x0AC9A227), Color(0x17C9A227),
-                                Color(0x0AC9A227), Color(0x00C9A227)
+                                Color(0x00C9A227), Color(0x08C9A227), Color(0x12C9A227),
+                                Color(0x08C9A227), Color(0x00C9A227)
                             )
                         )
                     )
@@ -322,7 +324,7 @@ private fun BoxScope.Book(clock: Animatable<Float, AnimationVector1D>, bookH: Dp
             Box(
                 Modifier
                     .align(Alignment.Center)
-                    .requiredWidth(10.dp)
+                    .requiredWidth(8.dp)
                     .fillMaxHeight()
                     .background(
                         Brush.horizontalGradient(
@@ -405,6 +407,7 @@ private fun BoxScope.PanelBox(
 }
 
 /** The name surfacing as the book finishes opening: up 10px, 103% to 100%, fading in. */
+@OptIn(ExperimentalTextApi::class)
 @Composable
 private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp, h: Dp) {
     val dn = LocalDensity.current
@@ -437,6 +440,7 @@ private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp,
                 fontSize = nameSize,
                 lineHeight = nameSize * 1.2f,
                 textAlign = TextAlign.Center,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
                 shadow = Shadow(
                     color = Color(0x2EE8B65A),
                     offset = Offset.Zero,
