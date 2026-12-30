@@ -239,7 +239,7 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
                 text = if (count > 0) "صفحة ${index + 1} من $count" else "",
                 color = Muted,
                 fontFamily = Tajawal,
-                fontSize = 12.sp,
+                fontSize = Type.caption,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -249,7 +249,7 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .height(2.dp)
-                    .background(GoldLine)
+                    .background(GoldHair)
             ) {
                 Box(
                     Modifier
@@ -276,7 +276,7 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
                     text = book.title,
                     color = Cream,
                     fontFamily = Amiri,
-                    fontSize = 17.sp,
+                    fontSize = Type.subtitle,
                     maxLines = 1,
                     modifier = Modifier
                         .weight(1f)

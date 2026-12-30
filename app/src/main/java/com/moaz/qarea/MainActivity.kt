@@ -43,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
@@ -58,16 +57,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-val Ink = Color(0xFF0A0A0C)
-val InkDeep = Color(0xFF07070A)
-val Card2 = Color(0xFF15151C)
-val Gold = Color(0xFFC9A227)
-val GoldSoft = Color(0xFFE8B65A)
-val Cream = Color(0xFFEDE7DA)
-val Muted = Color(0xFF9A958C)
-val GoldLine = Color(0x33C9A227)
-val ChromeScrim = Color(0xE6080810)
 
 private val Amiri = FontFamily(Font(R.font.amiri_regular))
 private val AmiriBold = FontFamily(Font(R.font.amiri_bold))
@@ -140,9 +129,7 @@ private fun Shelf(books: List<Book>, store: BookStore) {
     var progress by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
     var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
-    val ordered = remember(books, tick) {
-        books.sortedByDescending { store.lastRead(it.id) }
-    }
+    val ordered = remember(books, tick) { books.sortedByDescending { store.lastRead(it.id) } }
 
     fun startDownload(book: Book) {
         if (progress.containsKey(book.id)) return
@@ -164,9 +151,7 @@ private fun Shelf(books: List<Book>, store: BookStore) {
 
     AnimatedContent(
         targetState = open,
-        transitionSpec = {
-            fadeIn(tween(Motion.LIGHT_MS)) togetherWith fadeOut(tween(Motion.LIGHT_MS))
-        },
+        transitionSpec = { fadeIn(tween(Motion.LIGHT_MS)) togetherWith fadeOut(tween(Motion.LIGHT_MS)) },
         label = "shelf"
     ) { target ->
         if (target != null) {
@@ -178,35 +163,42 @@ private fun Shelf(books: List<Book>, store: BookStore) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(InkDeep, Ink, Color(0xFF101017))))
+                    .background(Brush.verticalGradient(listOf(InkDeep, Ink, InkLift)))
             ) {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 28.dp)
+                    contentPadding = PaddingValues(
+                        start = Space.m, end = Space.m, top = Space.l, bottom = Space.xl
+                    )
                 ) {
                     item {
                         Column(Modifier.fillMaxWidth()) {
-                            Text(text = "رَفّ", color = Cream, fontFamily = AmiriBold, fontSize = 40.sp)
                             Text(
-                                text = "مكتبتك الخاصة · ٢٥ كتاب خيال علمي مجاني",
+                                text = "طلل",
+                                color = Cream,
+                                fontFamily = AmiriBold,
+                                fontSize = Type.display
+                            )
+                            Text(
+                                text = "مكتبة خيال علمي · ٢٥ كتابًا مجانيًّا",
                                 color = Muted,
                                 fontFamily = Tajawal,
-                                fontSize = 13.sp,
-                                modifier = Modifier.padding(top = 2.dp)
+                                fontSize = Type.caption,
+                                modifier = Modifier.padding(top = Space.xxs)
                             )
                             Spacer(
                                 Modifier
-                                    .padding(top = 14.dp)
+                                    .padding(top = Space.s)
                                     .fillMaxWidth()
                                     .height(1.dp)
-                                    .background(GoldLine)
+                                    .background(GoldHair)
                             )
                         }
                     }
                     items(ordered, key = { it.id }) { book ->
-                        BookCard(
+                        BookRow(
                             book = book,
                             page = store.page(book.id),
                             pages = store.count(book.id),
@@ -226,13 +218,14 @@ private fun Shelf(books: List<Book>, store: BookStore) {
                     item {
                         Text(
                             text = "كل الكتب من مؤسسة هنداوي، مجانية وقانونية.\nالملفات بتتحمّل مرة واحدة وبتفضل على جهازك.",
-                            color = Muted.copy(alpha = 0.75f),
+                            color = Muted.copy(alpha = 0.6f),
                             fontFamily = Tajawal,
-                            fontSize = 11.sp,
+                            fontSize = Type.caption,
+                            lineHeight = 18.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 22.dp)
+                                .padding(top = Space.l)
                         )
                     }
                 }
@@ -242,7 +235,7 @@ private fun Shelf(books: List<Book>, store: BookStore) {
 }
 
 @Composable
-private fun BookCard(
+private fun BookRow(
     book: Book,
     page: Int,
     pages: Int,
@@ -254,13 +247,13 @@ private fun BookCard(
     onDelete: () -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 7.dp)
+            .padding(vertical = Space.xxs + 1.dp)
             .background(Card2, shape)
-            .border(1.dp, GoldLine, shape)
+            .border(1.dp, GoldHair, shape)
             .clickable(enabled = progress == null) { onOpen() }
             .semantics { contentDescription = "book:${book.id}" }
     ) {
@@ -270,25 +263,25 @@ private fun BookCard(
                     .fillMaxHeight()
                     .fillMaxWidth(progress.coerceIn(0f, 1f))
                     .align(Alignment.CenterStart)
-                    .background(Gold.copy(alpha = 0.14f))
+                    .background(GoldFaint)
             )
         }
-        Column(Modifier.padding(18.dp)) {
+        Column(Modifier.padding(start = Space.m, end = Space.m, top = Space.m, bottom = Space.s)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text(text = book.title, color = Cream, fontFamily = Amiri, fontSize = 24.sp)
+                    Text(text = book.title, color = Cream, fontFamily = Amiri, fontSize = Type.title)
                     Text(
                         text = if (book.year.isNotEmpty()) "${book.author} · ${book.year}" else book.author,
                         color = Muted,
                         fontFamily = Tajawal,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 3.dp)
+                        fontSize = Type.caption,
+                        modifier = Modifier.padding(top = Space.xxs)
                     )
                 }
                 if (downloaded) {
                     Box {
                         TextButton(onClick = { menu = true }) {
-                            Text("⋯", color = Muted, fontSize = 20.sp)
+                            Text("⋯", color = Muted, fontSize = Type.subtitle)
                         }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(
@@ -304,62 +297,62 @@ private fun BookCard(
             }
             Text(
                 text = book.note,
-                color = Muted.copy(alpha = 0.95f),
+                color = MutedFaint,
                 fontFamily = Tajawal,
-                fontSize = 13.sp,
-                lineHeight = 21.sp,
-                modifier = Modifier.padding(top = 8.dp)
+                fontSize = Type.body,
+                lineHeight = Type.bodyLine,
+                modifier = Modifier.padding(top = Space.xs)
             )
             when {
                 progress != null -> {
                     Text(
-                        text = "بيتحمّل ${(progress * 100).toInt()}%",
-                        color = GoldSoft,
+                        text = "بيتحمّل ${(progress * 100).toInt()}٪",
+                        color = GoldText,
                         fontFamily = Tajawal,
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(top = 12.dp)
+                        fontSize = Type.caption,
+                        modifier = Modifier.padding(top = Space.s)
                     )
                 }
                 error != null -> {
                     Text(
                         text = "التحميل فشل: $error · دوس تاني",
-                        color = Color(0xFFD98A7A),
+                        color = Error,
                         fontFamily = Tajawal,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 12.dp)
+                        fontSize = Type.caption,
+                        modifier = Modifier.padding(top = Space.s)
                     )
                 }
                 downloaded -> {
-                    Column(Modifier.padding(top = 14.dp)) {
+                    Column(Modifier.padding(top = Space.s)) {
                         if (pages > 0 && page > 0) {
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(2.dp)
-                                    .background(GoldLine)
+                                    .height(1.dp)
+                                    .background(GoldFaint)
                             ) {
                                 Box(
                                     Modifier
                                         .fillMaxWidth((page.toFloat() / pages).coerceIn(0f, 1f))
-                                        .height(2.dp)
+                                        .height(1.dp)
                                         .background(Gold)
                                 )
                             }
                             Text(
                                 text = "كمّل من صفحة ${page + 1} من $pages",
-                                color = GoldSoft,
+                                color = GoldText,
                                 fontFamily = Tajawal,
-                                fontSize = 11.sp,
+                                fontSize = Type.caption,
                                 modifier = Modifier
-                                    .padding(top = 8.dp)
+                                    .padding(top = Space.xs)
                                     .semantics { contentDescription = "progress:${book.id}:${page + 1}" }
                             )
                         } else {
                             Text(
                                 text = "محمّل · ${mb(size)}",
-                                color = Muted,
+                                color = Muted.copy(alpha = 0.8f),
                                 fontFamily = Tajawal,
-                                fontSize = 11.sp
+                                fontSize = Type.caption
                             )
                         }
                     }
@@ -367,10 +360,10 @@ private fun BookCard(
                 else -> {
                     Text(
                         text = "اضغط للتحميل والقراءة",
-                        color = Gold,
+                        color = GoldText,
                         fontFamily = Tajawal,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 12.dp)
+                        fontSize = Type.caption,
+                        modifier = Modifier.padding(top = Space.s)
                     )
                 }
             }

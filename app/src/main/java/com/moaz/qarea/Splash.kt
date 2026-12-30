@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.Font
@@ -65,10 +66,10 @@ fun SplashScreen(loaded: Boolean, progress: Float, onFinished: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "رَفّ",
+                text = "طلل",
                 color = Cream,
                 fontFamily = AmiriBold,
-                fontSize = 64.sp,
+                fontSize = Type.splash,
                 modifier = Modifier.graphicsLayer {
                     alpha = appear.value
                     translationY = (1f - appear.value) * 18f
@@ -76,19 +77,19 @@ fun SplashScreen(loaded: Boolean, progress: Float, onFinished: () -> Unit) {
             )
             Box(
                 Modifier
-                    .padding(top = 18.dp)
-                    .width(120.dp)
+                    .padding(top = Space.s)
+                    .width(96.dp)
                     .height(1.dp)
                     .graphicsLayer { alpha = appear.value * 0.9f }
-                    .background(GoldLine)
+                    .background(GoldHair)
             )
             Text(
                 text = "مكتبتك الخاصة",
                 color = Muted,
                 fontFamily = Tajawal,
-                fontSize = 13.sp,
+                fontSize = Type.caption,
                 modifier = Modifier
-                    .padding(top = 14.dp)
+                    .padding(top = Space.s)
                     .graphicsLayer { alpha = appear.value }
             )
         }
@@ -96,15 +97,15 @@ fun SplashScreen(loaded: Boolean, progress: Float, onFinished: () -> Unit) {
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(bottom = 56.dp),
+                .padding(bottom = Space.xl + Space.s),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Bottom
         ) {
             Box(
                 Modifier
-                    .fillMaxWidth(0.42f)
+                    .fillMaxWidth(0.34f)
                     .height(2.dp)
-                    .background(GoldLine)
+                    .background(GoldHair)
             ) {
                 Box(
                     Modifier
@@ -136,40 +137,40 @@ fun IntroScreen(onDone: () -> Unit) {
                 text = "قبل ما تبدأ",
                 color = Cream,
                 fontFamily = AmiriBold,
-                fontSize = 34.sp
+                fontSize = Type.display
             )
             Box(
                 Modifier
-                    .padding(vertical = 18.dp)
+                    .padding(vertical = Space.m)
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(GoldLine)
+                    .background(GoldHair)
             )
             Text(
-                text = "كل كتاب في رَفّ مجاني وقانوني ١٠٠٪.\n\n" +
+                text = "كل كتاب في طلل مجاني وقانوني ١٠٠٪.\n\n" +
                     "المصدر مؤسسة هنداوي (hindawi.org): كتب في الملكية العامة، أو منشورة بإذن أصحابها، ومتاحة للتحميل مجانًا.\n\n" +
                     "مفيش اشتراك، ومفيش إعلانات، ومفيش كتاب مرفوع من غير حق.",
                 color = Muted,
                 fontFamily = Tajawal,
-                fontSize = 14.sp,
-                lineHeight = 24.sp,
+                fontSize = Type.body,
+                lineHeight = Type.bodyLine,
                 textAlign = TextAlign.Center
             )
             Box(
                 Modifier
-                    .padding(top = 30.dp)
-                    .fillMaxWidth(0.62f)
-                    .background(Gold, RoundedCornerShape(14.dp))
+                    .padding(top = Space.l)
+                    .fillMaxWidth(0.58f)
+                    .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
                     .clickable { onDone() }
-                    .padding(vertical = 16.dp)
+                    .padding(vertical = Space.m)
                     .semantics { contentDescription = "intro-done" },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "يلا نقرأ",
-                    color = Ink,
+                    text = "أبدأ القراءة",
+                    color = GoldSoft,
                     fontFamily = Tajawal,
-                    fontSize = 16.sp
+                    fontSize = Type.subtitle
                 )
             }
         }
