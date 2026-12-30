@@ -318,3 +318,140 @@ private fun SignatureChip(alpha: Float, modifier: Modifier) {
         }
     }
 }
+
+@Composable
+private fun BookRow(
+    book: Book,
+    page: Int,
+    pages: Int,
+    downloaded: Boolean,
+    size: Long,
+    progress: Float?,
+    error: String?,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var menu by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = Space.xxs + 1.dp)
+            .background(Card2, shape)
+            .border(1.dp, GoldHair, shape)
+            .clickable(enabled = progress == null) { onOpen() }
+            .semantics { contentDescription = "book:${book.id}" }
+    ) {
+        if (progress != null) {
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(progress.coerceIn(0f, 1f))
+                    .align(Alignment.CenterStart)
+                    .background(GoldFaint)
+            )
+        }
+        Column(Modifier.padding(start = Space.m, end = Space.m, top = Space.m, bottom = Space.s)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(text = book.title, color = Cream, fontFamily = Amiri, fontSize = Type.title)
+                    Text(
+                        text = if (book.year.isNotEmpty()) "${book.author} · ${book.year}" else book.author,
+                        color = Muted,
+                        fontFamily = Tajawal,
+                        fontSize = Type.caption,
+                        modifier = Modifier.padding(top = Space.xxs)
+                    )
+                }
+                if (downloaded) {
+                    Box {
+                        TextButton(onClick = { menu = true }) {
+                            Text("⋯", color = Muted, fontSize = Type.subtitle)
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("حذف الكتاب من الجهاز", color = Cream, fontFamily = Tajawal) },
+                                onClick = {
+                                    menu = false
+                                    onDelete()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            Text(
+                text = book.note,
+                color = MutedFaint,
+                fontFamily = Tajawal,
+                fontSize = Type.body,
+                lineHeight = Type.bodyLine,
+                modifier = Modifier.padding(top = Space.xs)
+            )
+            when {
+                progress != null -> {
+                    Text(
+                        text = "بيتحمّل ${(progress * 100).toInt()}٪",
+                        color = GoldText,
+                        fontFamily = Tajawal,
+                        fontSize = Type.caption,
+                        modifier = Modifier.padding(top = Space.s)
+                    )
+                }
+                error != null -> {
+                    Text(
+                        text = "التحميل فشل: $error · دوس تاني",
+                        color = Error,
+                        fontFamily = Tajawal,
+                        fontSize = Type.caption,
+                        modifier = Modifier.padding(top = Space.s)
+                    )
+                }
+                downloaded -> {
+                    Column(Modifier.padding(top = Space.s)) {
+                        if (pages > 0 && page > 0) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(GoldFaint)
+                            ) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth((page.toFloat() / pages).coerceIn(0f, 1f))
+                                        .height(1.dp)
+                                        .background(Gold)
+                                )
+                            }
+                            Text(
+                                text = "كمّل من صفحة ${page + 1} من $pages",
+                                color = GoldText,
+                                fontFamily = Tajawal,
+                                fontSize = Type.caption,
+                                modifier = Modifier
+                                    .padding(top = Space.xs)
+                                    .semantics { contentDescription = "progress:${book.id}:${page + 1}" }
+                            )
+                        } else {
+                            Text(
+                                text = "محمّل · ${mb(size)}",
+                                color = Muted.copy(alpha = 0.8f),
+                                fontFamily = Tajawal,
+                                fontSize = Type.caption
+                            )
+                        }
+                    }
+                }
+                else -> {
+                    Text(
+                        text = "اضغط للتحميل والقراءة",
+                        color = GoldText,
+                        fontFamily = Tajawal,
+                        fontSize = Type.caption,
+                        modifier = Modifier.padding(top = Space.s)
+                    )
+                }
+            }
+        }
+    }
+}

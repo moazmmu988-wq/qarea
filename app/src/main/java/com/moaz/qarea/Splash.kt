@@ -3,6 +3,7 @@ package com.moaz.qarea
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
@@ -74,7 +75,7 @@ internal object Launch {
 internal class K(val at: Float, val v: Float, val ease: Easing = LinearEasing)
 
 /** Sample a keyframe track the way CSS does: a stop's easing drives the segment after it. */
-internal fun sample(t: Float, vararg keys: K): Float {
+internal fun track(t: Float, vararg keys: K): Float {
     if (t <= keys[0].at) return keys[0].v
     for (i in 0 until keys.size - 1) {
         val a = keys[i]
@@ -97,7 +98,7 @@ internal fun reducedMotion(ctx: Context): Boolean = try {
 
 /** The book group's opacity: full while it opens, then down to a 14% silhouette. */
 private fun bookAlpha(t: Float) =
-    sample(t, K(0f, 1f), K(0.66f, 1f, Launch.settle), K(0.97f, 0.14f), K(1f, 0.14f))
+    track(t, K(0f, 1f), K(0.66f, 1f, Launch.settle), K(0.97f, 0.14f), K(1f, 0.14f))
 
 /**
  * Launch screen. Owns its own motion and holds until the app reports [loaded].
@@ -162,7 +163,7 @@ fun SplashScreen(
 
 /** The warm light that spills out of the opening: a radial gradient, scaled and faded. */
 @Composable
-private fun BoxScope.Glow(clock: Animatable<Float>, w: Dp, h: Dp) {
+private fun BoxScope.Glow(clock: Animatable<Float, AnimationVector1D>, w: Dp, h: Dp) {
     val d = maxOf(w.value, h.value).dp * 0.96f
     Box(
         Modifier
@@ -172,14 +173,14 @@ private fun BoxScope.Glow(clock: Animatable<Float>, w: Dp, h: Dp) {
             .height(d)
             .graphicsLayer {
                 val t = clock.value
-                val s = sample(
+                val s = track(
                     t,
                     K(0f, 0.32f), K(0.30f, 0.32f, Launch.glowIn),
                     K(0.68f, 1f, Launch.settle), K(0.92f, 1.18f, Launch.settle), K(1f, 1.22f)
                 )
                 scaleX = s
                 scaleY = s
-                alpha = sample(
+                alpha = track(
                     t,
                     K(0f, 0f), K(0.30f, 0f, Launch.glowIn),
                     K(0.68f, 0.70f, Launch.settle), K(0.92f, 0.12f, Launch.settle), K(1f, 0.07f)
@@ -239,7 +240,7 @@ private fun gutterBrush(left: Boolean): Brush {
  * fanned open in perspective, inside a group tilted back 26 degrees.
  */
 @Composable
-private fun BoxScope.Book(clock: Animatable<Float>, bookH: Dp, coverW: Dp, top: Dp) {
+private fun BoxScope.Book(clock: Animatable<Float, AnimationVector1D>, bookH: Dp, coverW: Dp, top: Dp) {
     Box(
         Modifier
             .align(Alignment.TopCenter)
@@ -269,9 +270,9 @@ private fun BoxScope.Book(clock: Animatable<Float>, bookH: Dp, coverW: Dp, top: 
                 .graphicsLayer {
                     val t = clock.value
                     transformOrigin = TransformOrigin(0.5f, 0.5f)
-                    scaleY = sample(t, K(0f, 0f, Launch.spineGrow), K(0.32f, 1f, Launch.spineThick), K(1f, 1f))
-                    scaleX = sample(t, K(0f, 1f), K(0.32f, 1f, Launch.spineThick), K(0.41f, 2.4f), K(1f, 2.4f))
-                    alpha = sample(t, K(0f, 0f, Launch.spineGrow), K(0.32f, 1f, Launch.settle), K(0.90f, 1f), K(1f, 0.35f))
+                    scaleY = track(t, K(0f, 0f, Launch.spineGrow), K(0.32f, 1f, Launch.spineThick), K(1f, 1f))
+                    scaleX = track(t, K(0f, 1f), K(0.32f, 1f, Launch.spineThick), K(0.41f, 2.4f), K(1f, 2.4f))
+                    alpha = track(t, K(0f, 0f, Launch.spineGrow), K(0.32f, 1f, Launch.settle), K(0.90f, 1f), K(1f, 0.35f))
                 }
                 .background(
                     Brush.horizontalGradient(
@@ -284,7 +285,7 @@ private fun BoxScope.Book(clock: Animatable<Float>, bookH: Dp, coverW: Dp, top: 
 
 @Composable
 private fun BoxScope.PanelBox(
-    clock: Animatable<Float>,
+    clock: Animatable<Float, AnimationVector1D>,
     p: Panel,
     bookH: Dp,
     coverW: Dp,
@@ -300,7 +301,7 @@ private fun BoxScope.PanelBox(
             .height(h)
             .graphicsLayer {
                 val tt = ((clock.value * Launch.MS - p.delayMs) / Launch.MS).coerceIn(0f, 1f)
-                val a = sample(tt, K(0f, 90f), K(0.31f, 90f, Launch.open), K(0.78f, p.openDeg), K(1f, p.openDeg))
+                val a = track(tt, K(0f, 90f), K(0.31f, 90f, Launch.open), K(0.78f, p.openDeg), K(1f, p.openDeg))
                 rotationY = if (left) a else -a
                 cameraDistance = 760f * density
                 transformOrigin = TransformOrigin(if (left) 1f else 0f, 0.5f)
@@ -313,7 +314,7 @@ private fun BoxScope.PanelBox(
 
 /** The name surfacing as the book finishes opening: up 10px, 103% to 100%, fading in. */
 @Composable
-private fun BoxScope.Name(clock: Animatable<Float>, vmin: Dp, h: Dp) {
+private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp, h: Dp) {
     val size = with(LocalDensity.current) { (vmin.value * 0.19f).dp.toSp() }
     Box(
         Modifier
@@ -322,9 +323,9 @@ private fun BoxScope.Name(clock: Animatable<Float>, vmin: Dp, h: Dp) {
             .fillMaxWidth()
             .graphicsLayer {
                 val t = clock.value
-                alpha = sample(t, K(0f, 0f), K(0.68f, 0f, Launch.name), K(0.94f, 0.88f), K(1f, 0.88f))
-                translationY = sample(t, K(0f, 10f), K(0.68f, 10f, Launch.name), K(0.94f, 0f), K(1f, 0f)) * density
-                val s = sample(t, K(0f, 1.03f), K(0.68f, 1.03f, Launch.name), K(0.94f, 1f), K(1f, 1f))
+                alpha = track(t, K(0f, 0f), K(0.68f, 0f, Launch.name), K(0.94f, 0.88f), K(1f, 0.88f))
+                translationY = track(t, K(0f, 10f), K(0.68f, 10f, Launch.name), K(0.94f, 0f), K(1f, 0f)) * density
+                val s = track(t, K(0f, 1.03f), K(0.68f, 1.03f, Launch.name), K(0.94f, 1f), K(1f, 1f))
                 scaleX = s
                 scaleY = s
                 transformOrigin = TransformOrigin(0.5f, 0.5f)
@@ -347,7 +348,7 @@ private fun BoxScope.Name(clock: Animatable<Float>, vmin: Dp, h: Dp) {
  * segment crossing it every 2.2s, so the hold never looks frozen.
  */
 @Composable
-private fun BoxScope.Rail(clock: Animatable<Float>, w: Dp, h: Dp, still: Boolean) {
+private fun BoxScope.Rail(clock: Animatable<Float, AnimationVector1D>, w: Dp, h: Dp, still: Boolean) {
     val railW = minOf(w * 0.44f, 200.dp)
     val slide = rememberInfiniteTransition(label = "rail").animateFloat(
         initialValue = 0f,
@@ -362,7 +363,7 @@ private fun BoxScope.Rail(clock: Animatable<Float>, w: Dp, h: Dp, still: Boolean
             .width(railW)
             .height(1.dp)
             .graphicsLayer {
-                alpha = sample(clock.value, K(0f, 0f), K(0.44f, 0f, Launch.name), K(0.60f, 0.85f), K(1f, 0.85f))
+                alpha = track(clock.value, K(0f, 0f), K(0.44f, 0f, Launch.name), K(0.60f, 0.85f), K(1f, 0.85f))
             }
             .background(Color(0x29C9A227))
     ) {
