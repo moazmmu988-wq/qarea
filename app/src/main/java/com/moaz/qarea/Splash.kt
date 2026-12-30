@@ -12,6 +12,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,10 +22,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -37,14 +40,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -153,6 +161,8 @@ fun SplashScreen(
 
         Glow(clock, maxWidth, maxHeight)
 
+        Vignette(maxWidth, maxHeight)
+
         Book(clock = clock, bookH = bookH, coverW = vmin * 0.38f, top = bookTop)
 
         Name(clock = clock, vmin = vmin, h = maxHeight)
@@ -207,11 +217,12 @@ private class Panel(
     val insetTop: Dp,
     val shrinkH: Dp,
     val shrinkW: Dp,
-    val delayMs: Int
+    val delayMs: Int,
+    val cover: Boolean = false
 )
 
 private val LeftPanels = listOf(
-    Panel(-20f, 0.dp, 0.dp, 0.dp, 0),
+    Panel(-20f, 0.dp, 0.dp, 0.dp, 0, cover = true),
     Panel(-15f, 3.dp, 6.dp, 5.dp, 80),
     Panel(-10f, 5.dp, 10.dp, 7.dp, 150),
     Panel(-5f, 7.dp, 14.dp, 9.dp, 220)
@@ -221,6 +232,7 @@ private val LeftPanels = listOf(
 private fun gutterBrush(left: Boolean): Brush {
     val fromSpine = arrayOf(
         0.00f to Color(0x8C000000),
+        0.03f to Color(0x2E000000),
         0.07f to Color(0x57FFEEC4),
         0.16f to Color(0x29E8B65A),
         0.34f to Color(0x0DC9A227),
@@ -259,13 +271,14 @@ private fun BoxScope.Book(clock: Animatable<Float, AnimationVector1D>, bookH: Dp
             PanelBox(clock, p, bookH, coverW, left = true)
             PanelBox(clock, p, bookH, coverW, left = false)
         }
-        // The hairline that grows, then thickens into the spine. Inside the group,
-        // so it fades with the book exactly as the reference nests it.
+        // The hairline that grows, then thickens into the spine, with the soft
+        // halo the reference gets from its box-shadow. Inside the group, so it
+        // fades with the book exactly as the reference nests it.
         Box(
             Modifier
                 .align(Alignment.TopCenter)
                 .absoluteOffset(x = 0.dp, y = bookH / 2f - (bookH * 1.03f) / 2f)
-                .width(2.dp)
+                .width(0.dp)
                 .height(bookH * 1.03f)
                 .graphicsLayer {
                     val t = clock.value
@@ -274,12 +287,41 @@ private fun BoxScope.Book(clock: Animatable<Float, AnimationVector1D>, bookH: Dp
                     scaleX = track(t, K(0f, 1f), K(0.32f, 1f, Launch.spineThick), K(0.41f, 2.4f), K(1f, 2.4f))
                     alpha = track(t, K(0f, 0f, Launch.spineGrow), K(0.32f, 1f, Launch.settle), K(0.90f, 1f), K(1f, 0.35f))
                 }
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color(0x4DC9A227), GoldSoft, Color(0xFFFFF7DD), Gold, Color(0x4DC9A227))
+        ) {
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .requiredWidth(52.dp)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0x00C9A227), Color(0x29C9A227), Color(0x00C9A227))
+                        )
                     )
-                )
-        )
+            )
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .requiredWidth(18.dp)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0x00E8B65A), Color(0x57E8B65A), Color(0x00E8B65A))
+                        )
+                    )
+            )
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .width(2.dp)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0x4DC9A227), GoldSoft, Color(0xFFFFF7DD), Gold, Color(0x4DC9A227))
+                        )
+                    )
+            )
+        }
     }
 }
 
@@ -309,13 +351,42 @@ private fun BoxScope.PanelBox(
             .background(Brush.verticalGradient(listOf(Color(0xFF241C11), Color(0xFF0E0C09))))
             .background(gutterBrush(left))
             .border(1.dp, Color(0x1AC9A227))
-    )
+    ) {
+        if (p.cover) {
+            // The page block seen from the outside edge of the cover.
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .absoluteOffset(x = if (left) 3.dp - w / 2f else w / 2f - 3.dp, y = 0.dp)
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0x9EF5E8C8), Color(0x80D6C092), Color(0x73786442))
+                        )
+                    )
+            )
+        }
+        // The lit edge of each leaf, on the spine side.
+        Box(
+            Modifier
+                .align(Alignment.Center)
+                .absoluteOffset(x = if (left) -(w / 2f) + 0.5.dp else w / 2f - 0.5.dp, y = 0.dp)
+                .width(1.dp)
+                .fillMaxHeight()
+                .background(
+                    Brush.verticalGradient(listOf(Color(0x4DF0DCA8), Color(0x1AF0DCA8)))
+                )
+        )
+    }
 }
 
 /** The name surfacing as the book finishes opening: up 10px, 103% to 100%, fading in. */
 @Composable
 private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp, h: Dp) {
-    val size = with(LocalDensity.current) { (vmin.value * 0.19f).dp.toSp() }
+    val density = LocalDensity.current
+    val size = with(density) { (vmin.value * 0.19f).dp.toSp() }
+    val glowPx = with(density) { 18.dp.toPx() }
     Box(
         Modifier
             .align(Alignment.TopCenter)
@@ -334,11 +405,18 @@ private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp,
     ) {
         Text(
             text = "طلل",
-            color = Color(0xFFEDE1C9),
-            fontFamily = AmiriBold,
-            fontSize = size,
-            lineHeight = size * 1.2f,
-            textAlign = TextAlign.Center
+            style = TextStyle(
+                color = Color(0xFFEDE1C9),
+                fontFamily = AmiriBold,
+                fontSize = size,
+                lineHeight = size * 1.2f,
+                textAlign = TextAlign.Center,
+                shadow = Shadow(
+                    color = Color(0x2EE8B65A),
+                    offset = Offset.Zero,
+                    blurRadius = glowPx
+                )
+            )
         )
     }
 }
@@ -444,6 +522,34 @@ fun IntroScreen(onDone: () -> Unit) {
                     fontSize = Type.subtitle
                 )
             }
+        }
+    }
+}
+
+/**
+ * The reference's stage vignette (.stage::after): a soft black ellipse closing
+ * the corners, 125% of the width by 95% of the height, centred at 50%/40%.
+ */
+@Composable
+private fun BoxScope.Vignette(w: Dp, h: Dp) {
+    Canvas(Modifier.fillMaxSize()) {
+        val cy = size.height * 0.40f
+        val ry = size.height * 0.95f
+        val sx = (size.width * 1.25f) / ry
+        scale(scaleX = sx, scaleY = 1f, pivot = Offset(size.width / 2f, cy)) {
+            drawRect(
+                brush = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.00f to Color.Transparent,
+                        0.34f to Color.Transparent,
+                        1.00f to Color(0x99000000)
+                    ),
+                    center = Offset(size.width / 2f, cy),
+                    radius = ry
+                ),
+                topLeft = Offset(-size.width, -size.height),
+                size = Size(size.width * 3f, size.height * 3f)
+            )
         }
     }
 }
