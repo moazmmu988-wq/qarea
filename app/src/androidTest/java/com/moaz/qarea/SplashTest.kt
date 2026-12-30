@@ -33,12 +33,13 @@ class SplashTest {
         dev.executeShellCommand("settings put global transition_animation_scale 1.0")
     }
 
+    // Never force-stop from inside the test: the instrumentation runs in the app
+    // process, so that kills the test itself. CLEAR_TASK gives a fresh activity
+    // with the new extras instead.
     private fun launchHarness(loadMs: Long, freezeAt: Long?) {
-        dev.executeShellCommand("am force-stop com.moaz.qarea")
-        Thread.sleep(400)
         val extra = if (freezeAt != null) "--el freezeAtMs $freezeAt" else ""
-        dev.executeShellCommand("am start -W -n com.moaz.qarea/.SplashHarness --el loadMs $loadMs $extra")
-        Thread.sleep(300)
+        dev.executeShellCommand("am start -W -f 0x10008000 -n com.moaz.qarea/.SplashHarness --el loadMs $loadMs $extra")
+        Thread.sleep(400)
     }
 
     /** One photograph per stage of the timeline, pinned so each frame is exact. */
@@ -92,10 +93,8 @@ class SplashTest {
     @Test
     fun realAppHoldsForShelf() {
         animationsOn()
-        dev.executeShellCommand("am force-stop com.moaz.qarea")
-        Thread.sleep(300)
         val t0 = SystemClock.elapsedRealtime()
-        dev.executeShellCommand("am start -W -n com.moaz.qarea/.MainActivity")
+        dev.executeShellCommand("am start -W -f 0x10008000 -n com.moaz.qarea/.MainActivity")
         shot("app_1_splash_mid.png")
         Thread.sleep(1_200)
         assertNotNull("splash gone before the motion ended", dev.findObject(By.desc("splash-stage")))

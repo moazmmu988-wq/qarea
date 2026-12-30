@@ -75,36 +75,37 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            set -e
+            rm -f FAILED
             adb install -r apks/qarea-debug.apk
             adb install -r apks/qarea-androidTest.apk
+            adb shell am force-stop com.moaz.qarea
             adb shell am instrument -w -e class com.moaz.qarea.ReaderFlowTest#step1_readAndScreenshot com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > step1.txt 2>&1 || true
             cat step1.txt
-            grep -q "OK (" step1.txt
+            grep -q "OK (" step1.txt || touch FAILED
             adb shell am force-stop com.moaz.qarea
             adb shell am instrument -w -e class com.moaz.qarea.ReaderFlowTest#step2_resume com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > step2.txt 2>&1 || true
             cat step2.txt
-            grep -q "OK (" step2.txt
+            grep -q "OK (" step2.txt || touch FAILED
             adb shell am force-stop com.moaz.qarea
             adb shell am instrument -w -e class com.moaz.qarea.ReaderFlowTest#step3_secondBook com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > step3.txt 2>&1 || true
             cat step3.txt
-            grep -q "OK (" step3.txt
+            grep -q "OK (" step3.txt || touch FAILED
             adb shell am force-stop com.moaz.qarea
             adb shell am instrument -w -e class com.moaz.qarea.SplashTest#frames com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > sp_frames.txt 2>&1 || true
             cat sp_frames.txt
-            grep -q "OK (" sp_frames.txt
+            grep -q "OK (" sp_frames.txt || touch FAILED
             adb shell am force-stop com.moaz.qarea
             adb shell am instrument -w -e class com.moaz.qarea.SplashTest#holdsUntilLoaded com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > sp_hold.txt 2>&1 || true
             cat sp_hold.txt
-            grep -q "OK (" sp_hold.txt
+            grep -q "OK (" sp_hold.txt || touch FAILED
             adb shell am force-stop com.moaz.qarea
             adb shell am instrument -w -e class com.moaz.qarea.SplashTest#realAppHoldsForShelf com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > sp_app.txt 2>&1 || true
             cat sp_app.txt
-            grep -q "OK (" sp_app.txt
+            grep -q "OK (" sp_app.txt || touch FAILED
             adb shell am force-stop com.moaz.qarea
             adb shell am instrument -w -e class com.moaz.qarea.SplashTest#reducedMotion com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > sp_reduced.txt 2>&1 || true
             cat sp_reduced.txt
-            grep -q "OK (" sp_reduced.txt
+            grep -q "OK (" sp_reduced.txt || touch FAILED
             mkdir -p shots
             adb logcat -d -v time > shots/logcat.txt
             adb exec-out run-as com.moaz.qarea cat files/00_splash.png > shots/00_splash.png || true
@@ -119,6 +120,7 @@ jobs:
             adb exec-out run-as com.moaz.qarea cat files/08_second_book_page2.png > shots/08_second_book_page2.png || true
             for f in $(adb shell run-as com.moaz.qarea ls files | tr -d '\r' | grep -E '^(splash_|hold_|reduced_|app_)'); do adb exec-out run-as com.moaz.qarea cat files/$f > shots/$f; done
             ls -la shots
+            test ! -f FAILED
       - uses: actions/upload-artifact@v4
         with:
           name: shots

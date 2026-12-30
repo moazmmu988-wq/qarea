@@ -384,9 +384,9 @@ private fun BoxScope.PanelBox(
 /** The name surfacing as the book finishes opening: up 10px, 103% to 100%, fading in. */
 @Composable
 private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp, h: Dp) {
-    val density = LocalDensity.current
-    val size = with(density) { (vmin.value * 0.19f).dp.toSp() }
-    val glowPx = with(density) { 18.dp.toPx() }
+    val dn = LocalDensity.current
+    val nameSize = with(dn) { (vmin.value * 0.19f).dp.toSp() }
+    val glowPx = with(dn) { 18.dp.toPx() }
     Box(
         Modifier
             .align(Alignment.TopCenter)
@@ -408,8 +408,8 @@ private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp,
             style = TextStyle(
                 color = Color(0xFFEDE1C9),
                 fontFamily = AmiriBold,
-                fontSize = size,
-                lineHeight = size * 1.2f,
+                fontSize = nameSize,
+                lineHeight = nameSize * 1.2f,
                 textAlign = TextAlign.Center,
                 shadow = Shadow(
                     color = Color(0x2EE8B65A),
