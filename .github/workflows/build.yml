@@ -91,6 +91,8 @@ jobs:
             grep -q "OK (" step3.txt
             mkdir -p shots
             adb logcat -d -v time > shots/logcat.txt
+            adb exec-out run-as com.moaz.qarea cat files/00_splash.png > shots/00_splash.png || true
+            adb exec-out run-as com.moaz.qarea cat files/00b_intro.png > shots/00b_intro.png || true
             adb exec-out run-as com.moaz.qarea cat files/01_catalogue.png > shots/01_catalogue.png || true
             adb exec-out run-as com.moaz.qarea cat files/02_reader_page1.png > shots/02_reader_page1.png || true
             adb exec-out run-as com.moaz.qarea cat files/03_reader_page4.png > shots/03_reader_page4.png || true
@@ -98,6 +100,7 @@ jobs:
             adb exec-out run-as com.moaz.qarea cat files/05_catalogue_progress.png > shots/05_catalogue_progress.png || true
             adb exec-out run-as com.moaz.qarea cat files/06_resume_after_restart.png > shots/06_resume_after_restart.png || true
             adb exec-out run-as com.moaz.qarea cat files/07_second_book.png > shots/07_second_book.png || true
+            adb exec-out run-as com.moaz.qarea cat files/08_second_book_page2.png > shots/08_second_book_page2.png || true
             ls -la shots
       - uses: actions/upload-artifact@v4
         with:

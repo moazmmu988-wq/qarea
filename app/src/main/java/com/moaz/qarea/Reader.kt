@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -38,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -234,7 +237,12 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
             )
         }
 
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
             Text(
                 text = if (count > 0) "صفحة ${index + 1} من $count" else "",
                 color = Muted,
@@ -265,22 +273,28 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .background(ChromeScrim)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(ChromeScrim, ChromeScrim.copy(alpha = 0.55f), androidx.compose.ui.graphics.Color.Transparent)
+                        )
+                    )
+                    .statusBarsPadding()
+                    .padding(horizontal = Space.xs, vertical = Space.xxs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onClose) {
-                    Text("رجوع", color = Gold, fontFamily = Tajawal, fontSize = 14.sp)
+                    Text("رجوع", color = GoldSoft, fontFamily = Tajawal, fontSize = Type.label)
                 }
                 Text(
                     text = book.title,
-                    color = Cream,
+                    color = Cream.copy(alpha = 0.55f),
                     fontFamily = Amiri,
-                    fontSize = Type.subtitle,
+                    fontSize = Type.body,
                     maxLines = 1,
+                    textAlign = TextAlign.Start,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 6.dp)
+                        .padding(horizontal = Space.xs)
                 )
                 TextButton(onClick = {
                     val added = store.toggleMark(book.id, index)

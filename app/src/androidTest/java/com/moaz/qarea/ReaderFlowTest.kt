@@ -24,13 +24,18 @@ class ReaderFlowTest {
         Thread.sleep(400)
     }
 
-    private fun launch() {
+    private fun launch(capture: Boolean = false) {
         dev.executeShellCommand("am start -W -n com.moaz.qarea/.MainActivity")
-        Thread.sleep(2500)
+        if (capture) {
+            Thread.sleep(450)
+            shot("00_splash.png")
+        }
+        Thread.sleep(2200)
         val intro = dev.wait(Until.findObject(By.desc("intro-done")), 5000)
         if (intro != null) {
+            if (capture) shot("00b_intro.png")
             intro.click()
-            Thread.sleep(1500)
+            Thread.sleep(1200)
         }
     }
 
@@ -54,7 +59,7 @@ class ReaderFlowTest {
 
     @Test
     fun step1_readAndScreenshot() {
-        launch()
+        launch(capture = true)
         val card = dev.wait(Until.findObject(By.desc("book:91486168")), 25_000)
         assertNotNull("catalogue did not show the first card", card)
         shot("01_catalogue.png")
@@ -117,8 +122,9 @@ class ReaderFlowTest {
         Thread.sleep(3000)
         val page = readerPage()
         assertTrue("second book opened at bad page=$page", page >= 1)
+        shot("07_second_book.png")
         dev.swipe((dev.displayWidth * 0.25).toInt(), dev.displayHeight / 2, (dev.displayWidth * 0.75).toInt(), dev.displayHeight / 2, 25)
         Thread.sleep(1500)
-        shot("07_second_book.png")
+        shot("08_second_book_page2.png")
     }
 }
