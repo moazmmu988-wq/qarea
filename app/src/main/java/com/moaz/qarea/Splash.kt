@@ -165,7 +165,8 @@ fun SplashScreen(
         val dn = LocalDensity.current
         val inset = with(dn) { WindowInsets.statusBars.getTop(dn).toDp() }
         val stageH = maxHeight + inset
-        val vmin: Dp = minOf(maxWidth.value, stageH.value).dp
+        val wDp = maxWidth
+        val vmin: Dp = minOf(wDp.value, stageH.value).dp
         val bookH = vmin * 0.54f
 
         Box(
@@ -174,15 +175,15 @@ fun SplashScreen(
                 .height(stageH)
                 .absoluteOffset(x = 0.dp, y = -inset)
         ) {
-            Glow(clock, maxWidth, stageH)
+            Glow(clock, wDp, stageH)
 
-            Vignette(maxWidth, stageH)
+            Vignette(wDp, stageH)
 
             Book(clock = clock, bookH = bookH, coverW = vmin * 0.38f, top = stageH * 0.38f - bookH / 2f)
 
             Name(clock = clock, vmin = vmin, h = stageH)
 
-            Rail(clock = clock, w = maxWidth, h = stageH, still = still)
+            Rail(clock = clock, w = wDp, h = stageH, still = still)
         }
     }
 }
