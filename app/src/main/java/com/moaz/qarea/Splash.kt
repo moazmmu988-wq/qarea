@@ -14,12 +14,15 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -60,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val AmiriBold = FontFamily(Font(R.font.amiri_bold))
+private val AmiriRegular = FontFamily(Font(R.font.amiri_regular))
 private val Tajawal = FontFamily(Font(R.font.tajawal_regular))
 
 /**
@@ -155,19 +159,31 @@ fun SplashScreen(
             .background(Ink)
             .semantics { contentDescription = "splash-stage" }
     ) {
-        val vmin: Dp = minOf(maxWidth.value, maxHeight.value).dp
+        // The reference is a full viewport. Android lays the content below the status
+        // bar, so the stage is laid out over the whole window and shifted back up:
+        // same proportions as the reference, no window flags touched.
+        val dn = LocalDensity.current
+        val inset = with(dn) { WindowInsets.statusBars.getTop(dn).toDp() }
+        val stageH = maxHeight + inset
+        val vmin: Dp = minOf(maxWidth.value, stageH.value).dp
         val bookH = vmin * 0.54f
-        val bookTop = maxHeight * 0.38f - bookH / 2f
 
-        Glow(clock, maxWidth, maxHeight)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(stageH)
+                .absoluteOffset(x = 0.dp, y = -inset)
+        ) {
+            Glow(clock, maxWidth, stageH)
 
-        Vignette(maxWidth, maxHeight)
+            Vignette(maxWidth, stageH)
 
-        Book(clock = clock, bookH = bookH, coverW = vmin * 0.38f, top = bookTop)
+            Book(clock = clock, bookH = bookH, coverW = vmin * 0.38f, top = stageH * 0.38f - bookH / 2f)
 
-        Name(clock = clock, vmin = vmin, h = maxHeight)
+            Name(clock = clock, vmin = vmin, h = stageH)
 
-        Rail(clock = clock, w = maxWidth, h = maxHeight, still = still)
+            Rail(clock = clock, w = maxWidth, h = stageH, still = still)
+        }
     }
 }
 
@@ -291,22 +307,28 @@ private fun BoxScope.Book(clock: Animatable<Float, AnimationVector1D>, bookH: Dp
             Box(
                 Modifier
                     .align(Alignment.Center)
-                    .requiredWidth(52.dp)
+                    .requiredWidth(24.dp)
                     .fillMaxHeight()
                     .background(
                         Brush.horizontalGradient(
-                            listOf(Color(0x00C9A227), Color(0x29C9A227), Color(0x00C9A227))
+                            listOf(
+                                Color(0x00C9A227), Color(0x0AC9A227), Color(0x17C9A227),
+                                Color(0x0AC9A227), Color(0x00C9A227)
+                            )
                         )
                     )
             )
             Box(
                 Modifier
                     .align(Alignment.Center)
-                    .requiredWidth(18.dp)
+                    .requiredWidth(10.dp)
                     .fillMaxHeight()
                     .background(
                         Brush.horizontalGradient(
-                            listOf(Color(0x00E8B65A), Color(0x57E8B65A), Color(0x00E8B65A))
+                            listOf(
+                                Color(0x00E8B65A), Color(0x1FE8B65A), Color(0x33E8B65A),
+                                Color(0x1FE8B65A), Color(0x00E8B65A)
+                            )
                         )
                     )
             )
@@ -350,7 +372,7 @@ private fun BoxScope.PanelBox(
             }
             .background(Brush.verticalGradient(listOf(Color(0xFF241C11), Color(0xFF0E0C09))))
             .background(gutterBrush(left))
-            .border(1.dp, Color(0x1AC9A227))
+            .border(1.dp, Color(0x12C9A227))
     ) {
         if (p.cover) {
             // The page block seen from the outside edge of the cover.
@@ -375,7 +397,7 @@ private fun BoxScope.PanelBox(
                 .width(1.dp)
                 .fillMaxHeight()
                 .background(
-                    Brush.verticalGradient(listOf(Color(0x4DF0DCA8), Color(0x1AF0DCA8)))
+                    Brush.verticalGradient(listOf(Color(0x33F0DCA8), Color(0x0FF0DCA8)))
                 )
         )
     }
@@ -407,7 +429,7 @@ private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp,
             text = "طلل",
             style = TextStyle(
                 color = Color(0xFFEDE1C9),
-                fontFamily = AmiriBold,
+                fontFamily = AmiriRegular,
                 fontSize = nameSize,
                 lineHeight = nameSize * 1.2f,
                 textAlign = TextAlign.Center,
@@ -440,6 +462,7 @@ private fun BoxScope.Rail(clock: Animatable<Float, AnimationVector1D>, w: Dp, h:
             .absoluteOffset(x = 0.dp, y = h * 0.75f)
             .width(railW)
             .height(1.dp)
+            .clipToBounds()
             .graphicsLayer {
                 alpha = track(clock.value, K(0f, 0f), K(0.44f, 0f, Launch.name), K(0.60f, 0.85f), K(1f, 0.85f))
             }
