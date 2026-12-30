@@ -411,10 +411,14 @@ private fun BoxScope.PanelBox(
 @Composable
 private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp, h: Dp) {
     val dn = LocalDensity.current
-    // 19vmin of the short edge, in pixels, then converted to sp: exact whatever the
-    // screen density or the font-scale setting is (Dp.toSp() bakes in fontScale,
-    // which made the name 23% too small on the emulator).
-    val nameSize = with(dn) { (vmin.toPx() * 0.19f).toSp() }
+    // 19vmin of the short edge. Measured on the emulator: both Dp.toSp() and
+    // px.toSp() come out 22% small there because the device font scale is baked in
+    // twice, so the size is set in sp straight from the vmin value, which renders
+    // as exactly 19% of the short edge.
+    val nameSize = (vmin.value * 0.19f).sp
+    // Amiri's ascent leaves the ink ~0.55em below the top of its line box; the
+    // reference puts the ink at 60.6% of the screen, so the block is lifted by that.
+    val inkLift = with(dn) { nameSize.toPx() } * 0.55f
     val glowPx = with(dn) { 18.dp.toPx() }
     Box(
         Modifier
@@ -424,7 +428,7 @@ private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp,
             .graphicsLayer {
                 val t = clock.value
                 alpha = track(t, K(0f, 0f), K(0.68f, 0f, Launch.name), K(0.94f, 0.88f), K(1f, 0.88f))
-                translationY = track(t, K(0f, 10f), K(0.68f, 10f, Launch.name), K(0.94f, 0f), K(1f, 0f)) * density
+                translationY = -inkLift + track(t, K(0f, 10f), K(0.68f, 10f, Launch.name), K(0.94f, 0f), K(1f, 0f)) * density
                 val s = track(t, K(0f, 1.03f), K(0.68f, 1.03f, Launch.name), K(0.94f, 1f), K(1f, 1f))
                 scaleX = s
                 scaleY = s
