@@ -19,7 +19,7 @@ class ReaderFlowTest {
         get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
     private fun shot(name: String) {
-        val dir = InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null)
+        val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
         dev.takeScreenshot(File(dir, name))
         Thread.sleep(400)
     }
@@ -100,8 +100,10 @@ class ReaderFlowTest {
     @Test
     fun step3_secondBook() {
         launch()
-        dev.pressBack()
-        Thread.sleep(1500)
+        if (dev.findObject(By.descStartsWith("reader:")) != null) {
+            dev.pressBack()
+            Thread.sleep(1500)
+        }
         val card = scrollToCard("63817174")
         assertNotNull("second book card not found", card)
         card!!.click()

@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.util.LruCache
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -142,6 +143,8 @@ fun ReaderScreen(book: Book, store: BookStore, onClose: () -> Unit) {
         slide.snapTo(if (dir > 0) 1f else -1f)
         slide.animateTo(0f, tween(durationMillis = 300, easing = FastOutSlowInEasing))
     }
+
+    BackHandler(enabled = true) { onClose() }
 
     LaunchedEffect(chrome) {
         if (chrome && !showJump && !showMarks) {

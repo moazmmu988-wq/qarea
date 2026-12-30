@@ -76,16 +76,25 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set -e
+            run_test() {
+              adb shell am instrument -w -e class "com.moaz.qarea.ReaderFlowTest#$1" com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > "$1.txt" 2>&1 || true
+              cat "$1.txt"
+              grep -q "OK (" "$1.txt"
+            }
             adb install -r apks/qarea-debug.apk
             adb install -r apks/qarea-androidTest.apk
-            adb shell am instrument -w -e class com.moaz.qarea.ReaderFlowTest#step1_readAndScreenshot com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner
+            run_test step1_readAndScreenshot
             adb shell am force-stop com.moaz.qarea
-            adb shell am instrument -w -e class com.moaz.qarea.ReaderFlowTest#step2_resume com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner
+            run_test step2_resume
             adb shell am force-stop com.moaz.qarea
-            adb shell am instrument -w -e class com.moaz.qarea.ReaderFlowTest#step3_secondBook com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner
+            run_test step3_secondBook
             mkdir -p shots
             adb logcat -d -v time > shots/logcat.txt
-            adb pull /sdcard/Android/data/com.moaz.qarea/files/ shots/ || true
+            for f in $(adb shell run-as com.moaz.qarea ls files | tr -d '\r'); do
+              case "$f" in
+                *.png) adb exec-out run-as com.moaz.qarea cat "files/$f" > "shots/$f" ;;
+              esac
+            done
             ls -la shots
       - uses: actions/upload-artifact@v4
         with:
