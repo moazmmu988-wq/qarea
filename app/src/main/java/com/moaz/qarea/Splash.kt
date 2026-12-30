@@ -153,6 +153,10 @@ fun SplashScreen(
         Glow(clock, maxWidth, maxHeight)
 
         Book(clock = clock, bookH = bookH, coverW = vmin * 0.38f, top = bookTop)
+
+        Name(clock = clock, vmin = vmin, h = maxHeight)
+
+        Rail(clock = clock, w = maxWidth, h = maxHeight, still = still)
     }
 }
 
@@ -305,6 +309,84 @@ private fun BoxScope.PanelBox(
             .background(gutterBrush(left))
             .border(1.dp, Color(0x1AC9A227))
     )
+}
+
+/** The name surfacing as the book finishes opening: up 10px, 103% to 100%, fading in. */
+@Composable
+private fun BoxScope.Name(clock: Animatable<Float>, vmin: Dp, h: Dp) {
+    val size = with(LocalDensity.current) { (vmin.value * 0.19f).dp.toSp() }
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .absoluteOffset(x = 0.dp, y = h * 0.59f)
+            .fillMaxWidth()
+            .graphicsLayer {
+                val t = clock.value
+                alpha = sample(t, K(0f, 0f), K(0.68f, 0f, Launch.name), K(0.94f, 0.88f), K(1f, 0.88f))
+                translationY = sample(t, K(0f, 10f), K(0.68f, 10f, Launch.name), K(0.94f, 0f), K(1f, 0f)) * density
+                val s = sample(t, K(0f, 1.03f), K(0.68f, 1.03f, Launch.name), K(0.94f, 1f), K(1f, 1f))
+                scaleX = s
+                scaleY = s
+                transformOrigin = TransformOrigin(0.5f, 0.5f)
+            },
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Text(
+            text = "طلل",
+            color = Color(0xFFEDE1C9),
+            fontFamily = AmiriBold,
+            fontSize = size,
+            lineHeight = size * 1.2f,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
+ * The 1px rail under the name. Once the motion has settled it keeps a bright
+ * segment crossing it every 2.2s, so the hold never looks frozen.
+ */
+@Composable
+private fun BoxScope.Rail(clock: Animatable<Float>, w: Dp, h: Dp, still: Boolean) {
+    val railW = minOf(w * 0.44f, 200.dp)
+    val slide = rememberInfiniteTransition(label = "rail").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
+        label = "runner"
+    )
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .absoluteOffset(x = 0.dp, y = h * 0.75f)
+            .width(railW)
+            .height(1.dp)
+            .graphicsLayer {
+                alpha = sample(clock.value, K(0f, 0f), K(0.44f, 0f, Launch.name), K(0.60f, 0.85f), K(1f, 0.85f))
+            }
+            .background(Color(0x29C9A227))
+    ) {
+        Box(
+            Modifier
+                .width(railW * 0.44f)
+                .height(1.dp)
+                .graphicsLayer {
+                    val f = if (still) 0.60f else slide.value
+                    translationX = (-1.10f + 3.50f * f) * size.width
+                }
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color(0x00C9A227),
+                            Color(0xD9E8B65A),
+                            Color(0xFFFFF7DD),
+                            Color(0xD9E8B65A),
+                            Color(0x00C9A227)
+                        )
+                    )
+                )
+        )
+    }
 }
 /** Shown once, on first run only. */
 @Composable

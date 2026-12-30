@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
@@ -123,6 +125,19 @@ fun Root() {
 @Composable
 private fun Shelf(books: List<Book>, store: BookStore) {
     val scope = rememberCoroutineScope()
+
+    // His name in the corner fades in as the last beat of the launch, after the
+    // splash hands over - not with the rest of the shelf.
+    var signatureOn by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(180)
+        signatureOn = true
+    }
+    val signatureAlpha by animateFloatAsState(
+        targetValue = if (signatureOn) 1f else 0f,
+        animationSpec = tween(Motion.HEAVY_MS, easing = Motion.Ease),
+        label = "signature"
+    )
     var open by remember { mutableStateOf<Book?>(null) }
     var tick by remember { mutableStateOf(0) }
     var progress by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
@@ -228,8 +243,35 @@ private fun Shelf(books: List<Book>, store: BookStore) {
                         )
                     }
                 }
+                SignatureChip(
+                    alpha = signatureAlpha,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(end = Space.m, top = Space.l)
+                )
             }
         }
+    }
+}
+
+/** His name in the chip at the top of the shelf. Change the name here only. */
+internal const val SIGNATURE_NAME = "معاذ"
+
+@Composable
+private fun SignatureChip(alpha: Float, modifier: Modifier) {
+    Box(
+        modifier
+            .graphicsLayer { this.alpha = alpha }
+            .border(1.dp, GoldHair, RoundedCornerShape(10.dp))
+            .padding(horizontal = Space.s, vertical = Space.xxs)
+    ) {
+        Text(
+            text = SIGNATURE_NAME,
+            color = Muted,
+            fontFamily = Amiri,
+            fontSize = Type.label
+        )
     }
 }
 
