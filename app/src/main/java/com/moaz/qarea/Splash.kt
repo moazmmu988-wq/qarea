@@ -407,7 +407,10 @@ private fun BoxScope.PanelBox(
 @Composable
 private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp, h: Dp) {
     val dn = LocalDensity.current
-    val nameSize = with(dn) { (vmin.value * 0.19f).dp.toSp() }
+    // 19vmin of the short edge, in pixels, then converted to sp: exact whatever the
+    // screen density or the font-scale setting is (Dp.toSp() bakes in fontScale,
+    // which made the name 23% too small on the emulator).
+    val nameSize = with(dn) { (vmin.toPx() * 0.19f).toSp() }
     val glowPx = with(dn) { 18.dp.toPx() }
     Box(
         Modifier
