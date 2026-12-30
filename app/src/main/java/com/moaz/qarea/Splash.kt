@@ -416,9 +416,10 @@ private fun BoxScope.Name(clock: Animatable<Float, AnimationVector1D>, vmin: Dp,
     // twice, so the size is set in sp straight from the vmin value, which renders
     // as exactly 19% of the short edge.
     val nameSize = (vmin.value * 0.19f).sp
-    // Amiri's ascent leaves the ink ~0.55em below the top of its line box; the
-    // reference puts the ink at 60.6% of the screen, so the block is lifted by that.
-    val inkLift = with(dn) { nameSize.toPx() } * 0.55f
+    // Amiri's ascent leaves the ink ~0.45em below the top of its line box; the
+    // reference puts the ink at 60.1% of the screen, so the block is lifted by that
+    // (measured against the reference rendered with its own Amiri, not a fallback).
+    val inkLift = with(dn) { nameSize.toPx() } * 0.45f
     val glowPx = with(dn) { 18.dp.toPx() }
     Box(
         Modifier
