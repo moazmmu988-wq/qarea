@@ -122,7 +122,7 @@ jobs:
             adb exec-out run-as com.moaz.qarea cat files/06_resume_after_restart.png > shots/06_resume_after_restart.png || true
             adb exec-out run-as com.moaz.qarea cat files/07_second_book.png > shots/07_second_book.png || true
             adb exec-out run-as com.moaz.qarea cat files/08_second_book_page2.png > shots/08_second_book_page2.png || true
-            for f in $(adb shell run-as com.moaz.qarea ls files | tr -d '\r' | grep -E '^(splash_|hold_|reduced_|app_)'); do adb exec-out run-as com.moaz.qarea cat files/$f > shots/$f; done
+            for f in $(adb shell run-as com.moaz.qarea ls files | tr -d '\r' | grep -E '^(splash_|hold_|reduced_|app_|font_)'); do adb exec-out run-as com.moaz.qarea cat files/$f > shots/$f; done
             ls -la shots
             test ! -f FAILED
       - uses: actions/upload-artifact@v4
