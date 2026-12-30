@@ -120,4 +120,14 @@ class SplashTest {
         shot("app_4_shelf_chip.png")
         assertNotNull("designer chip missing from the shelf", dev.findObject(By.desc("designer-chip")))
     }
+
+    /** Diagnostic: bundled Amiri vs bold vs platform default, same word, same size. */
+    @Test
+    fun fontDiag() {
+        animationsOn()
+        dev.executeShellCommand("am start -W -f 0x10008000 -n com.moaz.qarea/.SplashHarness --ez diag true")
+        assertNotNull("diag screen missing", dev.wait(Until.findObject(By.desc("font-diag")), 8000))
+        Thread.sleep(600)
+        shot("font_diag.png")
+    }
 }

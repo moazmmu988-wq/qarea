@@ -103,6 +103,10 @@ jobs:
             cat sp_app.txt
             grep -q "OK (" sp_app.txt || touch FAILED
             adb shell am force-stop com.moaz.qarea
+            adb shell am instrument -w -e class com.moaz.qarea.SplashTest#fontDiag com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > sp_font.txt 2>&1 || true
+            cat sp_font.txt
+            grep -q "OK (" sp_font.txt || touch FAILED
+            adb shell am force-stop com.moaz.qarea
             adb shell am instrument -w -e class com.moaz.qarea.SplashTest#reducedMotion com.moaz.qarea.test/androidx.test.runner.AndroidJUnitRunner > sp_reduced.txt 2>&1 || true
             cat sp_reduced.txt
             grep -q "OK (" sp_reduced.txt || touch FAILED

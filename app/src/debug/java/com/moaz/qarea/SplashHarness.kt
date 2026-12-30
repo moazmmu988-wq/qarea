@@ -4,7 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +33,8 @@ class SplashHarness : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val loadMs = intent.getLongExtra("loadMs", 9000L)
         val freeze = intent.getLongExtra("freezeAtMs", -1L).takeIf { it >= 0L }
-        setContent { Harness(loadMs, freeze) }
+        val diag = intent.getBooleanExtra("diag", false)
+        setContent { if (diag) FontDiag() else Harness(loadMs, freeze) }
     }
 }
 
@@ -55,5 +58,30 @@ private fun Harness(loadMs: Long, freeze: Long?) {
         ) {
             Text("loaded", color = Cream)
         }
+    }
+}
+
+/**
+ * Debug-only: the same word in the bundled Amiri, in the bold cut, and in the
+ * platform default family, so a screenshot shows whether the bundled font is
+ * actually being applied or silently falling back.
+ */
+@Composable
+private fun FontDiag() {
+    val dn = androidx.compose.ui.platform.LocalDensity.current
+    val size = with(dn) { 60.8.dp.toSp() }
+    val amiri = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.amiri_regular))
+    val bold = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.amiri_bold))
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Ink)
+            .semantics { contentDescription = "font-diag" },
+        verticalArrangement = Arrangement.SpaceEvenly,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("طلل", color = Cream, fontFamily = amiri, fontSize = size)
+        Text("طلل", color = Cream, fontFamily = bold, fontSize = size)
+        Text("طلل", color = Cream, fontSize = size)
     }
 }
