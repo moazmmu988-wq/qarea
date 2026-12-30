@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug-only: hosts the real SplashScreen with a controllable load, so the
+             instrumented tests can photograph each frame and prove the hold. -->
+        <activity
+            android:name=".SplashHarness"
+            android:exported="true"
+            android:theme="@style/Theme.Qarea" />
+    </application>
+</manifest>
