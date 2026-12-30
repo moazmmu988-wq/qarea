@@ -1,6 +1,9 @@
 package com.moaz.qarea
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
@@ -12,6 +15,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,7 +27,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -255,159 +263,58 @@ private fun Shelf(books: List<Book>, store: BookStore) {
     }
 }
 
-/** His name in the chip at the top of the shelf. Change the name here only. */
-internal const val SIGNATURE_NAME = "معاذ"
+/** The designer credit at the top of the shelf. Text and link live here only. */
+internal const val DESIGNER_LABEL = "المصمم"
+internal const val DESIGNER_HANDLE = "moaz_.3mk"
+internal const val DESIGNER_URL = "https://www.instagram.com/moaz_.3mk/"
 
 @Composable
 private fun SignatureChip(alpha: Float, modifier: Modifier) {
+    val ctx = LocalContext.current
+    var lastOpen by remember { mutableStateOf(0L) }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier
             .graphicsLayer { this.alpha = alpha }
-            .border(1.dp, GoldHair, RoundedCornerShape(10.dp))
-            .padding(horizontal = Space.s, vertical = Space.xxs)
-    ) {
-        Text(
-            text = SIGNATURE_NAME,
-            color = Muted,
-            fontFamily = Amiri,
-            fontSize = Type.label
-        )
-    }
-}
-
-@Composable
-private fun BookRow(
-    book: Book,
-    page: Int,
-    pages: Int,
-    downloaded: Boolean,
-    size: Long,
-    progress: Float?,
-    error: String?,
-    onOpen: () -> Unit,
-    onDelete: () -> Unit
-) {
-    var menu by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(16.dp)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = Space.xxs + 1.dp)
-            .background(Card2, shape)
-            .border(1.dp, GoldHair, shape)
-            .clickable(enabled = progress == null) { onOpen() }
-            .semantics { contentDescription = "book:${book.id}" }
-    ) {
-        if (progress != null) {
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(progress.coerceIn(0f, 1f))
-                    .align(Alignment.CenterStart)
-                    .background(GoldFaint)
-            )
-        }
-        Column(Modifier.padding(start = Space.m, end = Space.m, top = Space.m, bottom = Space.s)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    Text(text = book.title, color = Cream, fontFamily = Amiri, fontSize = Type.title)
-                    Text(
-                        text = if (book.year.isNotEmpty()) "${book.author} · ${book.year}" else book.author,
-                        color = Muted,
-                        fontFamily = Tajawal,
-                        fontSize = Type.caption,
-                        modifier = Modifier.padding(top = Space.xxs)
-                    )
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = "designer-chip" }
+            .clickable(interactionSource = interaction, indication = null) {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastOpen < 800L) return@clickable
+                lastOpen = now
+                try {
+                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DESIGNER_URL)))
+                } catch (e: Exception) {
+                    // No browser to open it with: the chip does nothing.
                 }
-                if (downloaded) {
-                    Box {
-                        TextButton(onClick = { menu = true }) {
-                            Text("⋯", color = Muted, fontSize = Type.subtitle)
-                        }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text("حذف الكتاب من الجهاز", color = Cream, fontFamily = Tajawal) },
-                                onClick = {
-                                    menu = false
-                                    onDelete()
-                                }
-                            )
-                        }
-                    }
-                }
-            }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            Modifier
+                .background(if (pressed) GoldFaint else Color.Transparent, RoundedCornerShape(10.dp))
+                .border(
+                    1.dp,
+                    if (pressed) Gold.copy(alpha = 0.55f) else GoldHair,
+                    RoundedCornerShape(10.dp)
+                )
+                .padding(horizontal = Space.s, vertical = Space.xxs),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = book.note,
-                color = MutedFaint,
-                fontFamily = Tajawal,
-                fontSize = Type.body,
-                lineHeight = Type.bodyLine,
-                modifier = Modifier.padding(top = Space.xs)
+                text = DESIGNER_LABEL,
+                color = Muted,
+                fontFamily = Amiri,
+                fontSize = Type.label
             )
-            when {
-                progress != null -> {
-                    Text(
-                        text = "بيتحمّل ${(progress * 100).toInt()}٪",
-                        color = GoldText,
-                        fontFamily = Tajawal,
-                        fontSize = Type.caption,
-                        modifier = Modifier.padding(top = Space.s)
-                    )
-                }
-                error != null -> {
-                    Text(
-                        text = "التحميل فشل: $error · دوس تاني",
-                        color = Error,
-                        fontFamily = Tajawal,
-                        fontSize = Type.caption,
-                        modifier = Modifier.padding(top = Space.s)
-                    )
-                }
-                downloaded -> {
-                    Column(Modifier.padding(top = Space.s)) {
-                        if (pages > 0 && page > 0) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(GoldFaint)
-                            ) {
-                                Box(
-                                    Modifier
-                                        .fillMaxWidth((page.toFloat() / pages).coerceIn(0f, 1f))
-                                        .height(1.dp)
-                                        .background(Gold)
-                                )
-                            }
-                            Text(
-                                text = "كمّل من صفحة ${page + 1} من $pages",
-                                color = GoldText,
-                                fontFamily = Tajawal,
-                                fontSize = Type.caption,
-                                modifier = Modifier
-                                    .padding(top = Space.xs)
-                                    .semantics { contentDescription = "progress:${book.id}:${page + 1}" }
-                            )
-                        } else {
-                            Text(
-                                text = "محمّل · ${mb(size)}",
-                                color = Muted.copy(alpha = 0.8f),
-                                fontFamily = Tajawal,
-                                fontSize = Type.caption
-                            )
-                        }
-                    }
-                }
-                else -> {
-                    Text(
-                        text = "اضغط للتحميل والقراءة",
-                        color = GoldText,
-                        fontFamily = Tajawal,
-                        fontSize = Type.caption,
-                        modifier = Modifier.padding(top = Space.s)
-                    )
-                }
-            }
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = DESIGNER_HANDLE,
+                color = GoldText,
+                fontFamily = Tajawal,
+                fontSize = Type.label
+            )
         }
     }
 }
