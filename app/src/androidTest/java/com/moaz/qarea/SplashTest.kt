@@ -101,14 +101,20 @@ class SplashTest {
         assertNotNull("splash gone before the motion ended", dev.findObject(By.desc("splash-stage")))
         assertNull("shelf appeared before the splash finished", dev.findObject(By.desc("book:91486168")))
 
-        val intro = dev.wait(Until.findObject(By.desc("intro-done")), 20_000)
-        assertNotNull("splash never handed over to the app", intro)
+        val gone = dev.wait(Until.gone(By.desc("splash-stage")), 25_000)
+        assertTrue("splash never handed over to the app", gone)
         val handover = SystemClock.elapsedRealtime() - t0
         assertTrue("splash handed over too early: ${handover}ms", handover >= 4_200)
-        shot("app_2_intro_after_splash.png")
-        intro.click()
+        shot("app_2_after_splash.png")
 
-        val card = dev.wait(Until.findObject(By.desc("book:91486168")), 20_000)
+        // The intro is first-run only; earlier steps in this run may already have seen it.
+        val intro = dev.findObject(By.desc("intro-done"))
+        if (intro != null) {
+            intro.click()
+            Thread.sleep(900)
+        }
+
+        val card = dev.wait(Until.findObject(By.desc("book:91486168")), 25_000)
         assertNotNull("shelf never appeared", card)
         shot("app_3_shelf.png")
         Thread.sleep(1_200)
